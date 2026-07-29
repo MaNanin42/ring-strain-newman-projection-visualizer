@@ -1,0 +1,6 @@
+{
+  "name": "고리 무리 및 뉴만 투영도 시각화 도구",
+  "description": "고등학교 화학 수업에서 탄소 고리의 배좌, 고리 무리, 뉴만 투영도를 함께 관찰하는 교육용 웹앱입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,243 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", monospace;
+}
+
+:root {
+  color-scheme: light;
+  --app-bg: #f2f6fb;
+  --panel: #ffffff;
+  --panel-strong: #f7f9fc;
+  --surface: #fbfdff;
+  --border: #d5dee9;
+  --border-strong: #b8c6d8;
+  --text: #142033;
+  --muted: #66758a;
+  --accent: #0891b2;
+  --accent-warm: #d97706;
+  --success: #047857;
+  --warning: #b45309;
+  --error: #be123c;
+  font-family: var(--font-sans);
+  background: var(--app-bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 1180px;
+  overflow: hidden;
+  background: var(--app-bg);
+  color: var(--text);
+}
+
+button,
+a,
+canvas {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #edf2f7;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid #edf2f7;
+  border-radius: 999px;
+  background: #a8b6c8;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8798ad;
+}
+
+.dashboard-app {
+  background: var(--app-bg);
+  color: var(--text);
+}
+
+.dashboard-header,
+.dashboard-panel,
+.metric-strip {
+  border-color: var(--border);
+  background: var(--panel);
+}
+
+.metric-cell {
+  min-width: 0;
+  padding: 8px 10px;
+  border-right: 1px solid var(--border);
+}
+
+.metric-cell:last-child {
+  border-right: 0;
+}
+
+.metric-cell dt {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metric-cell dd {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metric-cell small {
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.dashboard-app .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.soft-surface,
+.data-card {
+  border-color: var(--border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(246, 249, 253, 0.45)),
+    var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 16px rgba(45, 63, 86, 0.08);
+}
+
+.dashboard-panel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 20px rgba(45, 63, 86, 0.07);
+}
+
+.dashboard-app button {
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 80ms ease;
+}
+
+.dashboard-app button:hover {
+  box-shadow: 0 3px 10px rgba(45, 63, 86, 0.12);
+}
+
+.dashboard-app button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(45, 63, 86, 0.14);
+}
+
+.dashboard-app button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 10px rgba(8, 145, 178, 0.16);
+}
+
+/* Tailwind의 기존 어두운 표면 유틸리티를 밝은 Data Focus 팔레트로 변환합니다. */
+.dashboard-app .bg-slate-800 {
+  background-color: #edf2f7;
+}
+
+.dashboard-app .bg-slate-900,
+.dashboard-app [class~="bg-slate-900/90"] {
+  background-color: rgba(255, 255, 255, 0.94);
+}
+
+.dashboard-app [class~="bg-slate-950/50"] {
+  background-color: rgba(247, 249, 252, 0.92);
+}
+
+.dashboard-app .border-slate-500,
+.dashboard-app .border-slate-700,
+.dashboard-app .border-slate-800,
+.dashboard-app [class~="border-slate-800/70"] {
+  border-color: var(--border);
+}
+
+.dashboard-app .text-slate-100,
+.dashboard-app .text-slate-200 {
+  color: #1f2d40;
+}
+
+.dashboard-app .text-slate-300 {
+  color: #34445a;
+}
+
+.dashboard-app .text-slate-400 {
+  color: #5f7086;
+}
+
+.dashboard-app .text-slate-500 {
+  color: #718197;
+}
+
+.dashboard-app .text-cyan-200,
+.dashboard-app .text-cyan-300,
+.dashboard-app .text-cyan-400 {
+  color: #0e7490;
+}
+
+.dashboard-app .text-amber-200 {
+  color: #92400e;
+}
+
+.dashboard-app .text-emerald-200,
+.dashboard-app .text-emerald-300 {
+  color: #047857;
+}
+
+.dashboard-app .text-rose-200,
+.dashboard-app .text-rose-300 {
+  color: #be123c;
+}
+
+.dashboard-app [class~="bg-cyan-950/40"] {
+  background-color: #ecfeff;
+}
+
+.dashboard-app [class~="bg-amber-950/30"],
+.dashboard-app [class~="bg-amber-950/40"],
+.dashboard-app [class~="bg-amber-950/70"] {
+  background-color: #fff7e6;
+}
+
+.dashboard-app [class~="bg-emerald-950/40"],
+.dashboard-app [class~="bg-emerald-950/70"] {
+  background-color: #ecfdf5;
+}
+
+.dashboard-app [class~="bg-rose-950/40"],
+.dashboard-app [class~="bg-rose-950/70"] {
+  background-color: #fff1f2;
+}
+
+.dashboard-app [class~="bg-amber-950/30"] .text-amber-100,
+.dashboard-app .text-amber-100 {
+  color: #78350f;
+}
