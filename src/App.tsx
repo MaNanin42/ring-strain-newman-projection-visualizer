@@ -13,12 +13,27 @@ const RING_SIZES: CarbonCount[] = [3, 4, 5, 6, 7, 8];
 const SUBSTITUENT_TYPES: SubstituentType[] = ['H', 'CH3', 'OH', 'Cl'];
 const CONFORMATIONS: Exclude<ConformationId, 'reference'>[] = ['chair', 'twistBoat', 'boat'];
 
+type ChairPresetId = 'unsubstituted' | 'axial-me' | 'equatorial-me' | 'diaxial-13-me';
+
+const CHAIR_PRESETS: { id: ChairPresetId; label: string }[] = [
+  { id: 'unsubstituted', label: '비치환' },
+  { id: 'axial-me', label: '축 CH₃' },
+  { id: 'equatorial-me', label: '평면 CH₃' },
+  { id: 'diaxial-13-me', label: '1,3-이축 CH₃' },
+];
+
 function createDefaultSubstituents(count: number): CarbonSubstitution[] {
   return Array.from({ length: count }, () => ({ up: 'H', down: 'H' }));
 }
 
 function chemicalLabel(type: SubstituentType): string {
   return type === 'CH3' ? 'CH₃' : type;
+}
+
+function compactPositionTag(label: string): string {
+  if (label.includes('축 방향')) return label.startsWith('상향') ? '상향 · 축' : '하향 · 축';
+  if (label.includes('평면 방향')) return label.startsWith('상향') ? '상향 · 평면' : '하향 · 평면';
+  return label.startsWith('상향') ? '상향' : '하향';
 }
 
 export default function App() {
@@ -47,6 +62,21 @@ export default function App() {
   );
   const conformationLabel = size === 6 ? CYCLOHEXANE_CONFORMATIONS[conformation].nameKr : `${size}원 고리`;
 
+  const activeChairPreset: ChairPresetId | null = useMemo(() => {
+    if (size !== 6 || conformation !== 'chair') return null;
+    const c1 = substituents[0];
+    const c3 = substituents[2];
+    const othersPlain = substituents
+      .slice(0, 6)
+      .every((item, idx) => (idx === 0 || idx === 2 ? true : item.up === 'H' && item.down === 'H'));
+    if (!othersPlain) return null;
+    if (c1.up === 'H' && c1.down === 'H' && c3.up === 'H' && c3.down === 'H') return 'unsubstituted';
+    if (c1.up === 'CH3' && c1.down === 'H' && c3.up === 'H' && c3.down === 'H') return 'axial-me';
+    if (c1.up === 'H' && c1.down === 'CH3' && c3.up === 'H' && c3.down === 'H') return 'equatorial-me';
+    if (c1.up === 'CH3' && c1.down === 'H' && c3.up === 'CH3' && c3.down === 'H') return 'diaxial-13-me';
+    return null;
+  }, [conformation, size, substituents]);
+
   const handleSizeChange = (newSize: CarbonCount) => {
     setSize(newSize);
     setSubstituents((previous) => {
@@ -65,6 +95,21 @@ export default function App() {
     });
   };
 
+  const handleApplyChairPreset = (presetId: ChairPresetId) => {
+    const next = createDefaultSubstituents(8);
+    if (presetId === 'axial-me') {
+      next[0].up = 'CH3';
+    } else if (presetId === 'equatorial-me') {
+      next[0].down = 'CH3';
+    } else if (presetId === 'diaxial-13-me') {
+      next[0].up = 'CH3';
+      next[2].up = 'CH3';
+    }
+    setSize(6);
+    setConformation('chair');
+    setSubstituents(next);
+  };
+
   const handleResetAll = () => {
     setSize(DEFAULT_RING_SIZE);
     setConformation('chair');
@@ -73,71 +118,81 @@ export default function App() {
   };
 
   return (
-    <div className="dashboard-app h-screen min-w-[1180px] overflow-hidden text-slate-100" id="applet-scope">
-      <header className="dashboard-header h-14 border-b px-4">
-        <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded bg-cyan-700 text-xs font-bold text-white">C{size}</div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-900">고리 무리와 뉴만 투영도 시각화 도구</h1>
-              <p className="mt-0.5 text-xs text-slate-400">교육용 기하 모식도 · 1366×768 이상 노트북 화면 권장</p>
+    <div className="dashboard-app" id="applet-scope">
+      <div className="studio-shell">
+        <aside className="studio-rail p-3" aria-label="분자 설정 및 시선축 제어">
+          <div className="flex items-center justify-between gap-2 border-b border-[#d4dce6] pb-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="tabular-num flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#0d7490] text-xs font-extrabold text-white">
+                C{size}
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate text-[15px] font-black tracking-tight text-[#111827]">
+                  고리 무리·뉴만 투영도
+                </h1>
+                <p className="text-[11px] font-medium text-[#4b5563]">배좌 · 기하 · 이면각 시각화</p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="rounded border border-amber-700/60 bg-amber-950/30 px-2 py-1 text-[11px] text-amber-200">MODEL · EDUCATIONAL</span>
             <button
               type="button"
               onClick={handleResetAll}
-              className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-600 hover:text-cyan-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="flex shrink-0 items-center gap-1 rounded-md border border-[#d4dce6] bg-[#f7f9fc] px-2.5 py-1.5 text-xs font-bold text-[#111827] hover:border-[#0d7490] hover:bg-[#ecfeff] hover:text-[#0a586e] focus:outline-none focus:ring-2 focus:ring-[#0d7490]"
               id="btn-global-reset"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              설정 초기화
+              초기화
             </button>
           </div>
-        </div>
-      </header>
 
-      <main className="mx-auto grid h-[calc(100vh-3.5rem)] max-w-[1600px] grid-cols-[332px_minmax(0,1fr)] gap-3 p-3">
-        <aside className="dashboard-panel overflow-y-auto rounded-md border p-3.5" aria-label="분자 설정">
-          <section aria-labelledby="ring-size-heading">
-            <h2 id="ring-size-heading" className="text-sm font-bold text-slate-100">1. 고리 크기</h2>
-            <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="고리 탄소 수">
-              {RING_SIZES.map((ringSize) => (
-                <button
-                  type="button"
-                  key={ringSize}
-                  onClick={() => handleSizeChange(ringSize)}
-                  aria-pressed={size === ringSize}
-                  className={`rounded-md border py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 ${
-                    size === ringSize
-                      ? 'border-cyan-500 bg-cyan-700 text-white'
-                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'
-                  }`}
-                  id={`btn-size-${ringSize}`}
-                >
-                  {ringSize}원 고리
-                </button>
-              ))}
+          <section className="mt-3" aria-labelledby="ring-size-heading">
+            <div className="flex items-center justify-between">
+              <h2 id="ring-size-heading" className="text-xs font-extrabold text-[#111827]">
+                01. 고리 크기
+              </h2>
+              <span className="tabular-num text-[11px] font-bold text-[#0a586e]">C₃ – C₈</span>
+            </div>
+            <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="group" aria-label="고리 탄소 수">
+              {RING_SIZES.map((ringSize) => {
+                const active = size === ringSize;
+                return (
+                  <button
+                    type="button"
+                    key={ringSize}
+                    onClick={() => handleSizeChange(ringSize)}
+                    aria-pressed={active}
+                    className={`rounded-md border py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#0d7490] ${
+                      active
+                        ? 'border-[#0d7490] bg-[#0d7490] text-white'
+                        : 'border-[#d4dce6] bg-[#f7f9fc] text-[#374151] hover:border-[#0d7490] hover:text-[#0a586e]'
+                    }`}
+                    id={`btn-size-${ringSize}`}
+                  >
+                    {ringSize}원 고리
+                  </button>
+                );
+              })}
             </div>
           </section>
 
           {size === 6 && (
-            <section className="mt-4 border-t border-slate-800 pt-4" aria-labelledby="conformation-heading">
-              <h2 id="conformation-heading" className="text-sm font-bold text-slate-100">2. 사이클로헥세인 배좌</h2>
-              <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="사이클로헥세인 배좌">
+            <section className="mt-3 border-t border-[#d4dce6] pt-3" aria-labelledby="conformation-heading">
+              <h2 id="conformation-heading" className="text-xs font-extrabold text-[#111827]">
+                02. 사이클로헥세인 배좌
+              </h2>
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="group" aria-label="사이클로헥세인 배좌">
                 {CONFORMATIONS.map((item) => {
                   const info = CYCLOHEXANE_CONFORMATIONS[item];
+                  const active = conformation === item;
                   return (
                     <button
                       type="button"
                       key={item}
                       onClick={() => setConformation(item)}
-                      aria-pressed={conformation === item}
-                      className={`rounded-md border px-1 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 ${
-                        conformation === item
-                          ? 'border-cyan-500 bg-cyan-700 text-white'
-                          : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'
+                      aria-pressed={active}
+                      className={`rounded-md border px-1 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#0d7490] ${
+                        active
+                          ? 'border-[#0d7490] bg-[#0d7490] text-white'
+                          : 'border-[#d4dce6] bg-[#f7f9fc] text-[#374151] hover:border-[#0d7490] hover:text-[#0a586e]'
                       }`}
                       id={`btn-conf-${item}`}
                     >
@@ -146,80 +201,147 @@ export default function App() {
                   );
                 })}
               </div>
-              <p className="mt-2 text-xs leading-5 text-slate-400">{CYCLOHEXANE_CONFORMATIONS[conformation].description}</p>
+              <p className="mt-1.5 rounded border border-[#e5ebf2] bg-[#f7f9fc] px-2.5 py-1.5 text-[11px] leading-4 text-[#4b5563]">
+                {CYCLOHEXANE_CONFORMATIONS[conformation].description}
+              </p>
             </section>
           )}
 
-          <section className="mt-4 border-t border-slate-800 pt-4" aria-labelledby="axis-heading">
-            <h2 id="axis-heading" className="text-sm font-bold text-slate-100">3. 뉴만 투영 시선축</h2>
-            <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="관찰할 탄소-탄소 결합">
-              {newmanBondOptions.map((option, index) => (
-                <button
-                  type="button"
-                  key={option.id}
-                  onClick={() => setBondSelectIndex(index)}
-                  aria-pressed={safeBondIndex === index}
-                  className={`flex items-center justify-between rounded-md border px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500 ${
-                    safeBondIndex === index
-                      ? 'border-amber-500 bg-amber-950/40 font-semibold text-amber-200'
-                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'
-                  }`}
-                  id={`btn-axis-${option.id}`}
-                >
-                  {option.label}
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ))}
+          <section className="mt-3 border-t border-[#d4dce6] pt-3" aria-labelledby="axis-heading">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="axis-heading" className="text-xs font-extrabold text-[#111827]">
+                {size === 6 ? '03.' : '02.'} 뉴만 투영 시선축
+              </h2>
+              <span className="text-[10px] font-bold text-[#4b5563]">
+                <span className="text-[#0a586e]">앞(틸)</span> → <span className="text-[#b45309]">뒤(앰버)</span>
+              </span>
+            </div>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5" role="group" aria-label="관찰할 탄소-탄소 결합">
+              {newmanBondOptions.map((option, index) => {
+                const active = safeBondIndex === index;
+                return (
+                  <button
+                    type="button"
+                    key={option.id}
+                    onClick={() => setBondSelectIndex(index)}
+                    aria-pressed={active}
+                    className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0d7490] ${
+                      active
+                        ? 'border-[#d97706] bg-[#fffbeb] font-extrabold text-[#92400e]'
+                        : 'border-[#d4dce6] bg-[#f7f9fc] font-semibold text-[#374151] hover:border-[#b45309]'
+                    }`}
+                    id={`btn-axis-${option.id}`}
+                  >
+                    <span className="tabular-num">{option.label}</span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           </section>
 
-          <section className="mt-4 border-t border-slate-800 pt-4" aria-labelledby="substituent-heading">
-            <div className="flex items-end justify-between">
-              <h2 id="substituent-heading" className="text-sm font-bold text-slate-100">4. 치환기</h2>
-              <span className="text-[11px] text-slate-500">상향/하향과 축/평면은 서로 다른 개념</span>
+          <section className="mt-3 border-t border-[#d4dce6] pt-3" aria-labelledby="substituent-heading">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="substituent-heading" className="text-xs font-extrabold text-[#111827]">
+                {size === 6 ? '04.' : '03.'} 치환기 설정
+              </h2>
+              <span className="text-[10px] font-medium text-[#4b5563]">상향/하향 · 축/평면 구분</span>
             </div>
-            <div className="mt-2 space-y-2" id="substituents-config-list">
-              {config.substituents.map((substitution, carbonIndex) => (
-                <fieldset key={carbonIndex} className="rounded-md border border-slate-800 bg-slate-950/50 p-2.5">
-                  <legend className="px-1 text-xs font-bold text-cyan-300">
-                    C{carbonIndex + 1}{' '}
-                    {carbonIndex === activeNewmanAxis.from || carbonIndex === activeNewmanAxis.to ? '· 투영축' : ''}
-                  </legend>
-                  {(['up', 'down'] as const).map((face) => {
-                    const positionLabel = getPositionLabel(config, carbonIndex, face);
+
+            {size === 6 && conformation === 'chair' && (
+              <div className="mt-2 rounded-md border border-[#d4dce6] bg-[#f7f9fc] p-2">
+                <div className="text-[10px] font-extrabold text-[#0a586e]">빠른 비교 프리셋 (의자형)</div>
+                <div className="mt-1.5 grid grid-cols-4 gap-1" role="group" aria-label="의자형 치환기 빠른 비교 프리셋">
+                  {CHAIR_PRESETS.map((preset) => {
+                    const active = activeChairPreset === preset.id;
                     return (
-                      <div key={face} className="mt-1.5 grid grid-cols-[118px_1fr] items-center gap-2">
-                        <span className="text-[11px] leading-4 text-slate-400">{positionLabel}</span>
-                        <div className="grid grid-cols-4 gap-1" role="group" aria-label={`C${carbonIndex + 1} ${positionLabel} 치환기`}>
-                          {SUBSTITUENT_TYPES.map((type) => (
-                            <button
-                              type="button"
-                              key={type}
-                              onClick={() => handleSubstituentChange(carbonIndex, face, type)}
-                              aria-pressed={substitution[face] === type}
-                              aria-label={`C${carbonIndex + 1} ${positionLabel}을 ${getSubstituentName(type)}로 변경`}
-                              className={`rounded border py-1.5 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-500 ${
-                                substitution[face] === type
-                                  ? 'border-cyan-400 bg-cyan-700 text-white'
-                                  : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500'
-                              }`}
-                              id={`btn-sub-${carbonIndex}-${face}-${type}`}
-                            >
-                              {chemicalLabel(type)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                      <button
+                        type="button"
+                        key={preset.id}
+                        id={`btn-preset-${preset.id}`}
+                        aria-pressed={active}
+                        onClick={() => handleApplyChairPreset(preset.id)}
+                        className={`rounded border px-1 py-1 text-[10px] font-bold focus:outline-none focus:ring-2 focus:ring-[#0d7490] ${
+                          active
+                            ? 'border-[#0d7490] bg-[#0d7490] text-white'
+                            : 'border-[#d4dce6] bg-white text-[#374151] hover:border-[#0d7490] hover:text-[#0a586e]'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
                     );
                   })}
-                </fieldset>
-              ))}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-2 space-y-1.5" id="substituents-config-list">
+              {config.substituents.map((substitution, carbonIndex) => {
+                const isFront = carbonIndex === activeNewmanAxis.from;
+                const isRear = carbonIndex === activeNewmanAxis.to;
+                const cardBorder = isFront
+                  ? 'border-[#0d7490] border-l-[3px] bg-[#f4fbfd]'
+                  : isRear
+                    ? 'border-[#d97706] border-l-[3px] bg-[#fffdf7]'
+                    : 'border-[#d4dce6] bg-[#f7f9fc]';
+                return (
+                  <fieldset key={carbonIndex} className={`rounded-md border px-2.5 py-2 ${cardBorder}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <legend className="tabular-num text-[11px] font-extrabold text-[#111827]">
+                        C{carbonIndex + 1}
+                      </legend>
+                      {isFront && (
+                        <span className="rounded bg-[#ecfeff] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0a586e]">
+                          앞 탄소 (투영축)
+                        </span>
+                      )}
+                      {isRear && (
+                        <span className="rounded bg-[#fffbeb] px-1.5 py-0.5 text-[10px] font-extrabold text-[#b45309]">
+                          뒤 탄소 (투영축)
+                        </span>
+                      )}
+                    </div>
+                    {(['up', 'down'] as const).map((face) => {
+                      const positionLabel = getPositionLabel(config, carbonIndex, face);
+                      return (
+                        <div key={face} className="mt-1 grid grid-cols-[74px_1fr] items-center gap-1.5">
+                          <span className="text-[10.5px] font-semibold text-[#4b5563]" title={positionLabel}>
+                            {compactPositionTag(positionLabel)}
+                          </span>
+                          <div className="grid grid-cols-4 gap-1" role="group" aria-label={`C${carbonIndex + 1} ${positionLabel} 치환기`}>
+                            {SUBSTITUENT_TYPES.map((type) => {
+                              const active = substitution[face] === type;
+                              return (
+                                <button
+                                  type="button"
+                                  key={type}
+                                  onClick={() => handleSubstituentChange(carbonIndex, face, type)}
+                                  aria-pressed={active}
+                                  aria-label={`C${carbonIndex + 1} ${positionLabel}을 ${getSubstituentName(type)}로 변경`}
+                                  className={`rounded border py-1 text-[10.5px] font-bold focus:outline-none focus:ring-2 focus:ring-[#0d7490] ${
+                                    active
+                                      ? 'border-[#0d7490] bg-[#0d7490] text-white'
+                                      : 'border-[#d4dce6] bg-white text-[#374151] hover:border-[#0d7490] hover:text-[#0a586e]'
+                                  }`}
+                                  id={`btn-sub-${carbonIndex}-${face}-${type}`}
+                                >
+                                  {chemicalLabel(type)}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </fieldset>
+                );
+              })}
             </div>
           </section>
         </aside>
 
-        <section className="min-w-0 overflow-y-auto" aria-label="분자 시각화와 분석">
-          <dl className="soft-surface metric-strip grid grid-cols-6 overflow-hidden rounded-md border" aria-label="현재 분석 요약">
+        <main className="studio-main" aria-label="분자 시각화와 분석">
+          <dl className="metric-strip grid grid-cols-6 overflow-hidden" aria-label="현재 분석 요약">
             <div className="metric-cell"><dt>고리</dt><dd>{size} C</dd></div>
             <div className="metric-cell"><dt>배좌</dt><dd>{conformationLabel}</dd></div>
             <div className="metric-cell"><dt>상대 에너지</dt><dd>{energySummary.total.toFixed(2)} <small>kcal/mol</small></dd></div>
@@ -228,23 +350,24 @@ export default function App() {
             <div className="metric-cell"><dt>최소 이면각</dt><dd>{projectionSummary.minimumDihedral.toFixed(1)}° <small>{projectionSummary.classification}</small></dd></div>
           </dl>
 
-          <div className="mt-3 grid grid-cols-2 gap-3" id="split-canvas-wrapper">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2" id="split-canvas-wrapper">
             <Molecule3DCanvas
               atoms={atoms}
               bonds={bonds}
               selectedBond={{ from: activeNewmanAxis.from, to: activeNewmanAxis.to }}
-              className="h-[300px] w-full"
+              className="h-[364px] w-full"
             />
             <NewmanProjectionCanvas
               atoms={atoms}
               bonds={bonds}
               selectedBond={activeNewmanAxis}
-              className="h-[300px] w-full"
+              className="h-[364px] w-full"
             />
           </div>
-          <StrainDashboard config={config} atoms={atoms} className="mt-3" />
-        </section>
-      </main>
+
+          <StrainDashboard config={config} atoms={atoms} />
+        </main>
+      </div>
     </div>
   );
 }
